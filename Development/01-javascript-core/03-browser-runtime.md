@@ -2,7 +2,7 @@
 
 The browser is the program. Your JavaScript is a guest that gets called back.
 
-> Companion to [The JavaScript Event Loop](Event-loop.md). That note explains the loop — the queues, the ordering, the drain. This one explains what *feeds* it: who owns the threads, how a page boots, and how a click in the real world turns into a function call.
+> Companion to [The JavaScript Event Loop](01-event-loop.md). That note explains the loop — the queues, the ordering, the drain. This one explains what *feeds* it: who owns the threads, how a page boots, and how a click in the real world turns into a function call.
 
 ## Table of Contents
 1. [The Mental Model](#the-mental-model)
@@ -461,4 +461,4 @@ ctrl.abort();                      // removes it — and any others on that sign
 - Events travel **capture → target → bubble**, which is what makes event delegation — and React's synthetic event system — possible.
 - Visual changes cost **layout → paint → composite**, in that order. `transform` and `opacity` skip to the last step and can run off the main thread.
 - SPAs use the same primitives with the polarity flipped: JS builds the DOM, `history.pushState` fakes navigation, and state survives — along with the leaks.
-- Every symptom in this note and in [Event-loop.md](Event-loop.md) reduces to the same sentence: **something held the main thread too long.**
+- Every symptom in this note and in [The JavaScript Event Loop](01-event-loop.md) reduces to the same sentence: **something held the main thread too long.**

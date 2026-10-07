@@ -546,7 +546,7 @@ const throttle = (fn, ms = 200) => {
 
 Debounce a search box (you only want the final query). Throttle a scroll handler (you need updates *while* it scrolls).
 
-→ Full write-up with leading/trailing edges, React hooks and gotchas: [Debouncing-throttling.md](Debouncing-throttling.md)
+→ Full write-up with leading/trailing edges, React hooks and gotchas: [Debouncing & Throttling](../01-javascript-core/04-debouncing-and-throttling.md)
 
 ---
 

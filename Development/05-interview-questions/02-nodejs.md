@@ -88,7 +88,7 @@ console.log('sync');
 
 **Points that score:** `setTimeout(fn, 0)` is really "at least 1 ms, in the next timers phase"; `setImmediate` means "end of this turn, in the check phase". Both microtask queues starve the loop if you recurse in them — an infinite `process.nextTick` chain never lets I/O run again, whereas an infinite `setImmediate` chain still yields between turns. Inside an I/O callback, `setImmediate` always fires before `setTimeout(…, 0)`; at the top level the order is non-deterministic, because it depends on how long the loop took to start.
 
-See [Event-loop.md](Event-loop.md) for the browser version of the same machinery.
+See [The JavaScript Event Loop](../01-javascript-core/01-event-loop.md) for the browser version of the same machinery.
 
 ---
 

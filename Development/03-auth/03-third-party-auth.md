@@ -1,7 +1,7 @@
 # Third-Party Authentication in a Real App
 
 > How "Sign in with Google" and services like Clerk actually work once you're the one wiring them up.
-> Prerequisite: [auth.md](auth.md) §6 (OAuth 2) and §7 (OIDC) — this note is the practical layer on top.
+> Prerequisite: [Auth Fundamentals](01-auth-fundamentals.md) §6 (OAuth 2) and §7 (OIDC) — this note is the practical layer on top.
 
 ## TL;DR
 
@@ -443,5 +443,5 @@ Rough heuristic: **side project or learning → DIY. Startup shipping fast → C
 
 ## See also
 
-- [auth.md](auth.md) — why any of this exists (Basic → sessions → OAuth → OIDC)
-- [jwt.md](jwt.md) — the token format all of this rides on
+- [Auth Fundamentals](01-auth-fundamentals.md) — why any of this exists (Basic → sessions → OAuth → OIDC)
+- [JWT](02-jwt.md) — the token format all of this rides on

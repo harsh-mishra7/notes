@@ -389,7 +389,7 @@ Order of results in `all` and `allSettled` matches the **input array**, not comp
 
 ## Promises and the Microtask Queue
 
-Promise reactions run on the **microtask queue**, which is drained completely after each macrotask and before any rendering. See [Event-loop.md](Event-loop.md) for the full picture.
+Promise reactions run on the **microtask queue**, which is drained completely after each macrotask and before any rendering. See [The JavaScript Event Loop](01-event-loop.md) for the full picture.
 
 The practical consequence:
 
