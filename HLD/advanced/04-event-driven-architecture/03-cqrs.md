@@ -178,7 +178,7 @@ Even a simple read replica or a search index fed by CDC is a lightweight form of
 | System | How it uses CQRS |
 |---|---|
 | **Search over a primary DB** (Postgres → Elasticsearch/OpenSearch) | Write to the DB, project into a search index for queries. See [Search Engines and Inverted Index](../03-storage-internals/05-search-engines-and-inverted-index.md). |
-| **Social feeds / timelines** | Writes are posts; read models are precomputed per-user feeds. See [News Feed](../08-case-studies/03-news-feed.md). |
+| **Social feeds / timelines** | Writes are posts; read models are precomputed per-user feeds. |
 | **Analytics dashboards** | Operational DB for writes, columnar store for aggregates. See [Row vs Columnar Storage](../03-storage-internals/04-row-vs-columnar-storage.md). |
 | **Axon Framework, EventStoreDB/KurrentDB-based apps** | Frameworks built around commands, events, and projections |
 | **Database read replicas** | The simplest version: same schema, separate copies for reads. See [Replication](../../basics/04-databases/04-replication.md). |

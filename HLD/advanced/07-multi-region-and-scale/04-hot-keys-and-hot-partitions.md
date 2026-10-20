@@ -195,7 +195,7 @@ Each bucket is an independent atomic counter, so no overselling, and write load 
 Sometimes the right fix is upstream:
 
 - **Better partition key**: `user_id + date` instead of `date`; hash instead of range for sequential IDs.
-- **Fan-out on read for celebrities**: a news feed pushes normal users' posts into followers' feeds, but merges celebrity posts at read time — so one celebrity post isn't 100M writes. See [news feed](../08-case-studies/03-news-feed.md).
+- **Fan-out on read for celebrities**: a news feed pushes normal users' posts into followers' feeds, but merges celebrity posts at read time — so one celebrity post isn't 100M writes.
 - **CDN for public content**: a viral post or video page that's the same for everyone can be served from the [CDN](../../basics/06-building-blocks/04-cdn.md) edge and never reach your shards.
 - **Dedicated capacity**: with directory-based sharding, move a known whale (huge tenant) to its own partition.
 

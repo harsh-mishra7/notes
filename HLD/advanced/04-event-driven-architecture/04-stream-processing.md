@@ -226,7 +226,7 @@ Because state and offsets come from the same consistent cut, every event affects
 | System | How it uses stream processing |
 |---|---|
 | **Fraud detection** | Per-card/per-account windows and patterns, scored in real time |
-| **Ride-hailing** | Live supply/demand per area for pricing and matching. See [Ride Matching](../08-case-studies/05-ride-matching.md). |
+| **Ride-hailing** | Live supply/demand per area for pricing and matching. |
 | **Monitoring and alerting** | Error rates over sliding windows; feeds [Time-Series Databases](../03-storage-internals/06-time-series-databases.md) |
 | **CQRS projections** | A projection is a simple stateful stream job. See [CQRS](03-cqrs.md). |
 | **ETL / CDC pipelines** | Clean, enrich, and route database changes into warehouses and search. See [Change Data Capture](../02-distributed-transactions/04-change-data-capture.md). |
