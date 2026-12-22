@@ -30,34 +30,110 @@ Write a program for a small parking lot. Vehicles arrive, park in a free spot, a
 
 ## Keep it simple
 
-- Pass the hours in as a number when the vehicle leaves. No real clock.
-- Call everything from `main()`. No menu or user input.
+- The hours come from the input when the vehicle leaves. No real clock.
+- Read commands from standard input (`cin`) and print results to standard output (`cout`). No menus or prompts such as "Enter plate:".
 - Keep everything in memory. No files or database.
 - One file: `parkinglot.cpp`.
 
 **Not in this version:** multiple floors, other vehicle types, payment methods, discounts, multiple threads.
 
+## Input format
+
+```text
+<bikeSpots> <carSpots>
+<N>
+<command 1>
+...
+<command N>
+```
+
+- Line 1: the number of bike spots and car spots, each 0 or more.
+- Line 2: `N`, the number of commands that follow.
+- Then `N` lines, each with one of these commands:
+
+| Command | Meaning |
+|---|---|
+| `PARK <type> <plate>` | A vehicle arrives. `<type>` is `BIKE` or `CAR`. |
+| `LEAVE <plate> <hours>` | A vehicle leaves after `<hours>` hours. |
+| `STATUS` | Show the free spots. |
+
+You can trust the input's format: commands are spelled correctly in capitals, plates have no spaces, and `<hours>` is always a whole number. It can still be 0 or negative, which you must reject.
+
+## Output format
+
+Print exactly **one line per command**, in the same order, and nothing else.
+
+| Command | Situation | Output |
+|---|---|---|
+| `PARK` | parked | `PARKED <plate>` |
+| `PARK` | this plate is already parked | `ERROR ALREADY_PARKED <plate>` |
+| `PARK` | no free spot of that type | `FULL <type>` |
+| `LEAVE` | left | `PAID <plate> <fee>` |
+| `LEAVE` | this plate isn't parked | `ERROR NOT_PARKED <plate>` |
+| `LEAVE` | hours less than 1 | `ERROR INVALID_HOURS <plate>` |
+| `STATUS` | always | `FREE BIKE <count> CAR <count>` |
+
+**If two problems apply, print only the first one:**
+- `PARK`: check `ALREADY_PARKED` before `FULL`.
+- `LEAVE`: check `NOT_PARKED` before `INVALID_HOURS`.
+
 ## Example
 
-A lot with **1 bike spot** and **2 car spots**. The exact wording of the messages is up to you.
+**Input**
 
-| # | Action | Expected result |
-|---|---|---|
-| 1 | Car `KA-01` arrives | Parked. Free: 1 bike, 1 car |
-| 2 | Car `KA-02` arrives | Parked. Free: 1 bike, 0 car |
-| 3 | Car `KA-03` arrives | Turned away, car spots are full |
-| 4 | Bike `KA-04` arrives | Parked. Free: 0 bike, 0 car |
-| 5 | Car `KA-01` leaves after 3 hours | Pays 60. Free: 0 bike, 1 car |
-| 6 | Car `KA-03` arrives again | Parked. Free: 0 bike, 0 car |
-| 7 | Car `KA-02` arrives again | Error, already parked |
-| 8 | Bike `KA-04` leaves after 2 hours | Pays 20. Free: 1 bike, 0 car |
-| 9 | Vehicle `KA-99` leaves after 1 hour | Error, not parked here |
-| 10 | Car `KA-02` leaves after 0 hours | Error, invalid hours. Still parked |
+```text
+1 2
+13
+PARK CAR KA-01
+PARK CAR KA-02
+STATUS
+PARK CAR KA-03
+PARK BIKE KA-04
+LEAVE KA-01 3
+STATUS
+PARK CAR KA-03
+PARK CAR KA-02
+LEAVE KA-04 2
+LEAVE KA-99 1
+LEAVE KA-02 0
+STATUS
+```
+
+**Output**
+
+```text
+PARKED KA-01
+PARKED KA-02
+FREE BIKE 1 CAR 0
+FULL CAR
+PARKED KA-04
+PAID KA-01 60
+FREE BIKE 0 CAR 1
+PARKED KA-03
+ERROR ALREADY_PARKED KA-02
+PAID KA-04 20
+ERROR NOT_PARKED KA-99
+ERROR INVALID_HOURS KA-02
+FREE BIKE 1 CAR 0
+```
+
+`KA-02` is still parked at the end, because its `LEAVE` was rejected.
+
+## How to check your answer
+
+Save the example input as `input.txt` and the example output as `expected.txt` next to your code, then run:
+
+```bash
+g++ -std=c++17 -Wall parkinglot.cpp -o parkinglot
+./parkinglot < input.txt | diff - expected.txt && echo "All correct"
+```
+
+If something differs, `diff` shows the lines. Those starting with `<` are yours, and those starting with `>` are expected.
 
 ## Done when
 
 - [ ] It compiles with no warnings: `g++ -std=c++17 -Wall parkinglot.cpp -o parkinglot`
-- [ ] `main()` runs all 10 steps above and the results match
+- [ ] The output matches the example exactly
 
 ## Ground rule
 
