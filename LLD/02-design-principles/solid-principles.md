@@ -59,6 +59,13 @@ public:
 };
 ```
 
+**Benefits:**
+- **Safer changes:** editing the receipt layout can't break the fee calculation, because they're in different classes.
+- **Easier testing:** you can test `FeeCalculator` without a database or a printer.
+- **Easier to find things:** a wrong fee means you look in `FeeCalculator`.
+- **Reuse:** `ReceiptPrinter` can be used elsewhere without dragging in the SQL code.
+- **Fewer merge conflicts:** people working on fees and on storage edit different files.
+
 **Don't overdo it:** "one responsibility" doesn't mean "one method". Keep things together if they change for the same reason.
 
 ---
@@ -105,6 +112,12 @@ public:
 
 int totalFee(const Vehicle& v, int hours) { return v.hourlyRate() * hours; }
 ```
+
+**Benefits:**
+- **Less risk of breaking old features:** adding `Truck` doesn't touch the tested `Bike` and `Car` code.
+- **Faster to add features:** you write one new class, and don't hunt for every `if` that checks the type.
+- **Fewer forgotten cases:** the compiler won't let you create a `Truck` without `hourlyRate()`. The `if` version silently returned 0.
+- **Smaller tests and reviews:** you mainly test and review the new class.
 
 **Don't overdo it:** a `switch` over a fixed set of values is fine. Add the abstraction where you expect change. The **Strategy** pattern is this principle in action.
 
@@ -160,6 +173,12 @@ void logEntry(const MotorVehicle& v) { cout << v.plate() << "\n"; }   // can't b
 ```
 
 The mistake is now a compile error, not a crash at runtime.
+
+**Benefits:**
+- **Polymorphism you can trust:** a function that takes a `Vehicle&` works for every vehicle, including ones written later.
+- **Fewer runtime surprises:** no unexpected exceptions from a subclass the caller didn't know about.
+- **No type checks in the caller:** you don't need `if (it's a Bicycle)` before each call.
+- **Reusable tests:** tests written for the parent's behaviour can be run against every subclass.
 
 **The rule for overrides:** don't demand more than the parent did, don't deliver less, and don't throw unexpected errors.
 
@@ -217,6 +236,13 @@ public:
 };
 ```
 
+**Benefits:**
+- **No fake methods:** `CashBox` has no empty `swipeCard()` that looks like it works but does nothing.
+- **Mistakes caught early:** passing a `CashBox` where a `CardAcceptor` is needed is a compile error.
+- **Changes stay contained:** changing `CardAcceptor` doesn't affect `CashBox`.
+- **Clearer code:** the interfaces a class inherits from tell you exactly what it can do.
+- **Simpler test fakes:** you implement one or two methods, not ten.
+
 In C++, a class can inherit from several pure virtual classes, just as a Java class can implement several interfaces.
 
 ---
@@ -270,9 +296,29 @@ public:
 };
 ```
 
+**Benefits:**
+- **Easy to swap:** moving from Razorpay to another provider means writing one new class. `ExitGate` stays the same.
+- **Easy to test:** pass in `FakeProcessor`, and no real payment or network call happens.
+- **Business logic is protected:** a change in the provider's API stays inside `RazorpayProcessor`.
+- **Parallel work:** once the interface is agreed, one person can build the gate while another builds the processor.
+
 **Don't mix these up:**
 - **Dependency Inversion** is the principle: depend on abstractions.
 - **Dependency Injection** is a technique for it: pass the dependency in, usually through the constructor.
+
+---
+
+## Benefits at a glance
+
+| | Main benefit | Without it |
+|---|---|---|
+| **S** | A change stays in one place | Fixing one feature breaks an unrelated one |
+| **O** | New features don't risk old ones | Every new type means editing tested code |
+| **L** | Any subclass can be used safely | Crashes and type checks at runtime |
+| **I** | Classes carry only what they need | Fake methods and needless changes |
+| **D** | Parts can be swapped and tested alone | Business logic is stuck to one tool |
+
+**The cost:** you get more classes and files, and more jumping between them. It pays off where code changes often.
 
 ---
 
