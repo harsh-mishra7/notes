@@ -24,12 +24,6 @@ public:
 
 class ParkingLot {
 
-    // int totalBikeSpots, totalCarSpots, totalTruckSpots;
-    // int avlBikeSpots, avlCarSpots, avlTruckSpots;
-
-    // set<string> parkedCars, parkedBikes, parkedTrucks;
-
-
     ParkingArea Bike;
     ParkingArea Car;
     ParkingArea Truck;
@@ -38,16 +32,16 @@ class ParkingLot {
 
 public:
     ParkingLot(int bikeSpots, int carSpots, int truckSpots) {
-        // this->totalBikeSpots = bikeSpots;
-        // this->totalCarSpots = carSpots;
-        // this->totalTruckSpots = truckSpots;
-        // avlCarSpots = carSpots;
-        // avlBikeSpots = bikeSpots;
-        // avlTruckSpots = truckSpots;
-
+       
         Bike.freeSpots = bikeSpots;
         Car.freeSpots = carSpots;
         Truck.freeSpots =  truckSpots;
+
+
+        Bike.rate = 10;
+        Car.rate = 20;
+        Truck.rate = 40;
+
     }
 
     void park(string type, string plate) {
@@ -98,19 +92,19 @@ public:
 
         if (Bike.parked.count(plate)) {
             Bike.leave(plate);
-            cout << "PAID " << plate << " " << hours * 10 << endl;
+            cout << "PAID " << plate << " " << hours * Bike.rate << endl;
             return;
         }
 
         if (Car.parked.count(plate)) {
             Car.leave(plate);
-            cout << "PAID " << plate << " " << hours * 20 << endl;
+            cout << "PAID " << plate << " " << hours * Car.rate << endl;
             return;
         }
 
         if (Truck.parked.count(plate)) {
             Truck.leave(plate);
-            cout << "PAID " << plate << " " << hours * 40 << endl;
+            cout << "PAID " << plate << " " << hours * Truck.rate << endl;
             return;
         }
     }
