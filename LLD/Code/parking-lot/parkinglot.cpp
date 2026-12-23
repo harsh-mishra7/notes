@@ -28,14 +28,16 @@ class ParkingLot {
     map<string, ParkingArea> areas;   // type name -> its area
 
 public:
-    ParkingLot(int bikeSpots, int carSpots, int truckSpots) {
+    ParkingLot(int bikeSpots, int carSpots, int truckSpots, int busSpots) {
         areas["BIKE"].freeSpots = bikeSpots;
         areas["CAR"].freeSpots = carSpots;
         areas["TRUCK"].freeSpots = truckSpots;
+        areas["BUS"].freeSpots = busSpots;
 
         areas["BIKE"].rate = 10;
         areas["CAR"].rate = 20;
         areas["TRUCK"].rate = 40;
+        areas["BUS"].rate = 60;
     }
 
     void park(string type, string plate) {
@@ -77,15 +79,16 @@ public:
     void status() {
         cout << "FREE BIKE " << areas["BIKE"].freeSpots
              << " CAR " << areas["CAR"].freeSpots
-             << " TRUCK " << areas["TRUCK"].freeSpots << endl;
+             << " TRUCK " << areas["TRUCK"].freeSpots 
+             << " BUS " << areas["BUS"].freeSpots << endl;
     }
 };
 
 int main() {
-    int bikeSpots, carSpots, truckSpots, n;
-    cin >> bikeSpots >> carSpots >> truckSpots >> n;
+    int bikeSpots, carSpots, truckSpots, busSpots, n;
+    cin >> bikeSpots >> carSpots >> truckSpots >> busSpots >> n;
 
-    ParkingLot lot(bikeSpots, carSpots, truckSpots);
+    ParkingLot lot(bikeSpots, carSpots, truckSpots, busSpots);
 
     for (int i = 0; i < n; i++) {
         string command;
