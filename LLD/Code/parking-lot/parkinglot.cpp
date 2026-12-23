@@ -59,7 +59,7 @@ public:
         }
     }
 
-    void leave(string plate, int hours) {
+    void leave(string plate, int hours, string day) {
         for (auto& [name, area] : areas) {
             if (area.parked.count(plate)) {
                 if (hours < 1) {
@@ -68,7 +68,15 @@ public:
                 }
 
                 area.leave(plate);
-                cout << "PAID " << plate << " " << hours * area.rate << endl;
+                if (day == "WEEKDAY") {
+                    cout << "PAID " << plate << " " << hours * area.rate << endl;
+                }
+                else if (day == "WEEKEND"){
+                    cout << "PAID " << plate << " " << 2 * hours * area.rate << endl;
+                }
+                else if (day == "HOLIDAY"){
+                    cout << "PAID " << plate << " " << (hours-1) * area.rate << endl;
+                }
                 return;
             }
         }
@@ -100,10 +108,10 @@ int main() {
             lot.park(type, plate);
         }
         else if (command == "LEAVE") {
-            string plate;
+            string plate, day;
             int hours;
-            cin >> plate >> hours;
-            lot.leave(plate, hours);
+            cin >> plate >> hours >> day;
+            lot.leave(plate, hours, day);
         }
         else if (command == "STATUS") {
             lot.status();
