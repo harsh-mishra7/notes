@@ -3,6 +3,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 using namespace std;
 
@@ -122,10 +123,32 @@ public:
 };
 
 
+// Observer: anyone who wants to know when the free spots change
+class SpotObserver {
+public:
+    virtual ~SpotObserver() = default;
+    virtual void update(string type, int freeSpots) = 0;
+};
+
+class DisplayBoard : public SpotObserver {
+public:
+    void update(string type, int freeSpots) override {
+        cout << "BOARD " << type << " " << freeSpots << endl;
+    }
+};
+
+
 class ParkingLot {
 
     map<string, ParkingArea> areas;   // type name -> its area
     map<string, unique_ptr<PricingStrategy>> pricing;   // day -> its pricing rule
+    vector<SpotObserver*> observers;   // who to tell (not owned)
+
+    void notifyAll(string type, int freeSpots) {
+        for (SpotObserver* observer : observers) {
+            observer->update(type, freeSpots);
+        }
+    }
 
 public:
     ParkingLot(int bikeSpots, int carSpots, int truckSpots, int busSpots) {
@@ -145,6 +168,10 @@ public:
         pricing["NIGHT"] = make_unique<NightPricing>();
     }
 
+    void subscribe(SpotObserver* observer) {
+        observers.push_back(observer);
+    }
+
     void park(string type, string plate) {
         for (auto& [name, area] : areas) {
             if (area.parked.count(plate)) {
@@ -158,6 +185,7 @@ public:
         if (area.freeSpots > 0) {
             area.park(plate);
             cout << "PARKED " << plate << endl;
+            notifyAll(type, area.freeSpots);
         }
         else {
             cout << "FULL " << type << endl;
@@ -176,6 +204,7 @@ public:
                 int fee = pricing[day]->fee(hours, area.rate);
                 payment.pay(fee);
                 cout << "PAID " << plate << " " << fee << endl;
+                notifyAll(name, area.freeSpots);
                 return;
             }
         }
@@ -209,7 +238,9 @@ int main() {
     int bikeSpots, carSpots, truckSpots, busSpots, n;
     cin >> bikeSpots >> carSpots >> truckSpots >> busSpots >> n;
 
+    DisplayBoard board;   // created before the lot, so it outlives it
     ParkingLot lot(bikeSpots, carSpots, truckSpots, busSpots);
+    lot.subscribe(&board);
 
 
     for (int i = 0; i < n; i++) {
