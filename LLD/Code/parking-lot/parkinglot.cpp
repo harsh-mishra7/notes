@@ -1,5 +1,6 @@
 #include <iostream>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 
@@ -23,9 +24,46 @@ public:
 };
 
 
+class PricingStrategy {
+public:
+    virtual ~PricingStrategy() = default;
+    virtual int fee(int hours, int rate) = 0;
+};
+
+
+class WeekdayPricing : public PricingStrategy {
+public:
+    int fee(int hours, int rate) override {
+        return hours * rate;
+    }
+};
+
+class WeekendPricing : public PricingStrategy {
+public:
+    int fee(int hours, int rate) override {
+        return 2 * hours * rate;
+    }
+};
+
+class HolidayPricing : public PricingStrategy {
+public:
+    int fee(int hours, int rate) override {
+        return ( hours - 1 ) * rate;
+    }
+};
+
+class NightPricing : public PricingStrategy {
+public:
+    int fee(int hours, int rate) override {
+        return hours * rate / 2;
+    }
+};
+
+
 class ParkingLot {
 
     map<string, ParkingArea> areas;   // type name -> its area
+    map<string, unique_ptr<PricingStrategy>> pricing;   // day -> its pricing rule
 
 public:
     ParkingLot(int bikeSpots, int carSpots, int truckSpots, int busSpots) {
@@ -38,6 +76,11 @@ public:
         areas["CAR"].rate = 20;
         areas["TRUCK"].rate = 40;
         areas["BUS"].rate = 60;
+
+        pricing["WEEKDAY"] = make_unique<WeekdayPricing>();
+        pricing["WEEKEND"] = make_unique<WeekendPricing>();
+        pricing["HOLIDAY"] = make_unique<HolidayPricing>();
+        pricing["NIGHT"] = make_unique<NightPricing>();
     }
 
     void park(string type, string plate) {
@@ -68,15 +111,8 @@ public:
                 }
 
                 area.leave(plate);
-                if (day == "WEEKDAY") {
-                    cout << "PAID " << plate << " " << hours * area.rate << endl;
-                }
-                else if (day == "WEEKEND"){
-                    cout << "PAID " << plate << " " << 2 * hours * area.rate << endl;
-                }
-                else if (day == "HOLIDAY"){
-                    cout << "PAID " << plate << " " << (hours-1) * area.rate << endl;
-                }
+                int fee = pricing[day]->fee(hours, area.rate);
+                cout << "PAID " << plate << " " << fee << endl;
                 return;
             }
         }
