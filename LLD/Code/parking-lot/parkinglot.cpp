@@ -6,21 +6,23 @@ using namespace std;
 
 class ParkingLot {
 
-    int totalBikeSpots, totalCarSpots;
-    int avlBikeSpots, avlCarSpots;
+    int totalBikeSpots, totalCarSpots, totalTruckSpots;
+    int avlBikeSpots, avlCarSpots, avlTruckSpots;
 
-    set<string> parkedCars, parkedBikes;
+    set<string> parkedCars, parkedBikes, parkedTrucks;
 
 public:
-    ParkingLot(int bikeSpots, int carSpots) {
+    ParkingLot(int bikeSpots, int carSpots, int truckSpots) {
         this->totalBikeSpots = bikeSpots;
         this->totalCarSpots = carSpots;
+        this->totalTruckSpots = truckSpots;
         avlCarSpots = carSpots;
         avlBikeSpots = bikeSpots;
+        avlTruckSpots = truckSpots;
     }
 
     void park(string type, string plate) {
-        if (parkedCars.count(plate) || parkedBikes.count(plate)) {
+        if (parkedCars.count(plate) || parkedBikes.count(plate) || parkedTrucks.count(plate)) {
             cout << "ERROR ALREADY_PARKED " << plate << endl;
             return;
         }
@@ -45,10 +47,20 @@ public:
                 cout << "FULL " << type << endl;
             }
         }
+        else if (type == "TRUCK"){
+            if (avlTruckSpots > 0) {
+                parkedTrucks.insert(plate);
+                avlTruckSpots--;
+                cout << "PARKED " << plate << endl;
+            }
+            else {
+                cout << "FULL " << type << endl;
+            }
+        }
     }
 
     void leave(string plate, int hours) {
-        if (!parkedCars.count(plate) && !parkedBikes.count(plate)) {
+        if (!parkedCars.count(plate) && !parkedBikes.count(plate) && !parkedTrucks.count(plate)) {
             cout << "ERROR NOT_PARKED " << plate << endl;
             return;
         }
@@ -71,18 +83,25 @@ public:
             cout << "PAID " << plate << " " << hours * 20 << endl;
             return;
         }
+
+        if (parkedTrucks.count(plate)) {
+            avlTruckSpots++;
+            parkedTrucks.erase(plate);
+            cout << "PAID " << plate << " " << hours * 40 << endl;
+            return;
+        }
     }
 
     void status() {
-        cout << "FREE BIKE " << avlBikeSpots << " CAR " << avlCarSpots << endl;
+        cout << "FREE BIKE " << avlBikeSpots << " CAR " << avlCarSpots << " TRUCK " << avlTruckSpots << endl;
     }
 };
 
 int main() {
-    int bikeSpots, carSpots, n;
-    cin >> bikeSpots >> carSpots >> n;
+    int bikeSpots, carSpots, truckSpots, n;
+    cin >> bikeSpots >> carSpots >> truckSpots >> n;
 
-    ParkingLot lot(bikeSpots, carSpots);
+    ParkingLot lot(bikeSpots, carSpots, truckSpots);
 
     for (int i = 0; i < n; i++) {
         string command;
