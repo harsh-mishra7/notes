@@ -25,6 +25,14 @@ public:
     }
 };
 
+
+class GiftCardPayment : public PaymentMethod {
+public:
+    void pay(int amount) override {
+        cout << "GIFTCARD " << amount << endl;
+    }
+};
+
 class UPIPayment : public PaymentMethod, public Refundable {
 public:
     void pay(int amount) override {
@@ -36,6 +44,18 @@ public:
     }
 };
 
+
+
+class WalletPayment : public PaymentMethod, public Refundable {
+public:
+    void pay(int amount) override {
+        cout << "WALLET " << amount << endl;
+    }
+
+    void refund(int amount) override {
+        cout << "REFUND WALLET " << amount << endl;
+    }
+};
 
 class CardPayment : public PaymentMethod, public Refundable {
 public:
@@ -185,6 +205,8 @@ int main() {
     payments["CASH"] = make_unique<CashPayment>();
     payments["UPI"] = make_unique<UPIPayment>();
     payments["CARD"] = make_unique<CardPayment>();
+    payments["WALLET"] = make_unique<WalletPayment>();
+    payments["GIFTCARD"] = make_unique<GiftCardPayment>();
 
 
     for (int i = 0; i < n; i++) {
