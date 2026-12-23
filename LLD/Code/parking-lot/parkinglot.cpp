@@ -4,33 +4,61 @@
 
 using namespace std;
 
+class ParkingArea {
+public:
+    int freeSpots;
+    int rate;
+    set<string> parked;
+
+    void park(string plate) {
+        parked.insert(plate);
+        freeSpots--;
+    }
+
+    void leave(string plate) {
+        parked.erase(plate);
+        freeSpots++;
+    }
+};
+
+
 class ParkingLot {
 
-    int totalBikeSpots, totalCarSpots, totalTruckSpots;
-    int avlBikeSpots, avlCarSpots, avlTruckSpots;
+    // int totalBikeSpots, totalCarSpots, totalTruckSpots;
+    // int avlBikeSpots, avlCarSpots, avlTruckSpots;
 
-    set<string> parkedCars, parkedBikes, parkedTrucks;
+    // set<string> parkedCars, parkedBikes, parkedTrucks;
+
+
+    ParkingArea Bike;
+    ParkingArea Car;
+    ParkingArea Truck;
+
+
 
 public:
     ParkingLot(int bikeSpots, int carSpots, int truckSpots) {
-        this->totalBikeSpots = bikeSpots;
-        this->totalCarSpots = carSpots;
-        this->totalTruckSpots = truckSpots;
-        avlCarSpots = carSpots;
-        avlBikeSpots = bikeSpots;
-        avlTruckSpots = truckSpots;
+        // this->totalBikeSpots = bikeSpots;
+        // this->totalCarSpots = carSpots;
+        // this->totalTruckSpots = truckSpots;
+        // avlCarSpots = carSpots;
+        // avlBikeSpots = bikeSpots;
+        // avlTruckSpots = truckSpots;
+
+        Bike.freeSpots = bikeSpots;
+        Car.freeSpots = carSpots;
+        Truck.freeSpots =  truckSpots;
     }
 
     void park(string type, string plate) {
-        if (parkedCars.count(plate) || parkedBikes.count(plate) || parkedTrucks.count(plate)) {
+        if (Bike.parked.count(plate) || Car.parked.count(plate) || Truck.parked.count(plate)) {
             cout << "ERROR ALREADY_PARKED " << plate << endl;
             return;
         }
 
         if (type == "CAR") {
-            if (avlCarSpots > 0) {
-                parkedCars.insert(plate);
-                avlCarSpots--;
+            if (Car.freeSpots > 0) {
+                Car.park(plate);
                 cout << "PARKED " << plate << endl;
             }
             else {
@@ -38,9 +66,8 @@ public:
             }
         }
         else if (type == "BIKE") {
-            if (avlBikeSpots > 0) {
-                parkedBikes.insert(plate);
-                avlBikeSpots--;
+            if (Bike.freeSpots > 0) {
+                Bike.park(plate);
                 cout << "PARKED " << plate << endl;
             }
             else {
@@ -48,9 +75,8 @@ public:
             }
         }
         else if (type == "TRUCK"){
-            if (avlTruckSpots > 0) {
-                parkedTrucks.insert(plate);
-                avlTruckSpots--;
+            if (Truck.freeSpots > 0) {
+                Truck.park(plate);
                 cout << "PARKED " << plate << endl;
             }
             else {
@@ -60,7 +86,7 @@ public:
     }
 
     void leave(string plate, int hours) {
-        if (!parkedCars.count(plate) && !parkedBikes.count(plate) && !parkedTrucks.count(plate)) {
+        if (!Car.parked.count(plate) && !Bike.parked.count(plate) && !Truck.parked.count(plate)) {
             cout << "ERROR NOT_PARKED " << plate << endl;
             return;
         }
@@ -70,30 +96,27 @@ public:
             return;
         }
 
-        if (parkedBikes.count(plate)) {
-            avlBikeSpots++;
-            parkedBikes.erase(plate);
+        if (Bike.parked.count(plate)) {
+            Bike.leave(plate);
             cout << "PAID " << plate << " " << hours * 10 << endl;
             return;
         }
 
-        if (parkedCars.count(plate)) {
-            avlCarSpots++;
-            parkedCars.erase(plate);
+        if (Car.parked.count(plate)) {
+            Car.leave(plate);
             cout << "PAID " << plate << " " << hours * 20 << endl;
             return;
         }
 
-        if (parkedTrucks.count(plate)) {
-            avlTruckSpots++;
-            parkedTrucks.erase(plate);
+        if (Truck.parked.count(plate)) {
+            Truck.leave(plate);
             cout << "PAID " << plate << " " << hours * 40 << endl;
             return;
         }
     }
 
     void status() {
-        cout << "FREE BIKE " << avlBikeSpots << " CAR " << avlCarSpots << " TRUCK " << avlTruckSpots << endl;
+        cout << "FREE BIKE " << Bike.freeSpots << " CAR " << Car.freeSpots << " TRUCK " << Truck.freeSpots << endl;
     }
 };
 
