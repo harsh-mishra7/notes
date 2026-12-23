@@ -12,6 +12,12 @@ public:
     virtual void pay(int amount) = 0;
 };
 
+class Refundable {
+public:
+    virtual ~Refundable() = default;
+    virtual void refund(int amount) = 0;
+};
+
 class CashPayment : public PaymentMethod {
 public:
     void pay(int amount) override {
@@ -19,18 +25,26 @@ public:
     }
 };
 
-class UPIPayment : public PaymentMethod {
+class UPIPayment : public PaymentMethod, public Refundable {
 public:
     void pay(int amount) override {
         cout << "UPI " << amount << endl;
     }
+
+    void refund(int amount) override {
+        cout << "REFUND UPI " << amount << endl;
+    }
 };
 
 
-class CardPayment : public PaymentMethod {
+class CardPayment : public PaymentMethod, public Refundable {
 public:
     void pay(int amount) override {
         cout << "CARD " << amount << endl;
+    }
+
+    void refund(int amount) override {
+        cout << "REFUND CARD " << amount << endl;
     }
 };
 
@@ -156,6 +170,10 @@ public:
              << " BUS " << areas["BUS"].freeSpots << endl;
     }
 };
+
+void giveRefund(Refundable& r, int amount) {
+    r.refund(amount);
+}
 
 int main() {
     int bikeSpots, carSpots, truckSpots, busSpots, n;
