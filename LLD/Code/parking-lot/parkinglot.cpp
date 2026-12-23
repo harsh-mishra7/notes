@@ -6,6 +6,34 @@
 
 using namespace std;
 
+class PaymentMethod {
+public:
+    virtual ~PaymentMethod() = default;
+    virtual void pay(int amount) = 0;
+};
+
+class CashPayment : public PaymentMethod {
+public:
+    void pay(int amount) override {
+        cout << "CASH " << amount << endl;
+    }
+};
+
+class UPIPayment : public PaymentMethod {
+public:
+    void pay(int amount) override {
+        cout << "UPI " << amount << endl;
+    }
+};
+
+
+class CardPayment : public PaymentMethod {
+public:
+    void pay(int amount) override {
+        cout << "CARD " << amount << endl;
+    }
+};
+
 class ParkingArea {
 public:
     int freeSpots;
@@ -102,7 +130,7 @@ public:
         }
     }
 
-    void leave(string plate, int hours, string day) {
+    void leave(string plate, int hours, string day, PaymentMethod& payment) {
         for (auto& [name, area] : areas) {
             if (area.parked.count(plate)) {
                 if (hours < 1) {
@@ -112,6 +140,7 @@ public:
 
                 area.leave(plate);
                 int fee = pricing[day]->fee(hours, area.rate);
+                payment.pay(fee);
                 cout << "PAID " << plate << " " << fee << endl;
                 return;
             }
@@ -134,6 +163,12 @@ int main() {
 
     ParkingLot lot(bikeSpots, carSpots, truckSpots, busSpots);
 
+    map<string, unique_ptr<PaymentMethod>> payments;
+    payments["CASH"] = make_unique<CashPayment>();
+    payments["UPI"] = make_unique<UPIPayment>();
+    payments["CARD"] = make_unique<CardPayment>();
+
+
     for (int i = 0; i < n; i++) {
         string command;
         cin >> command;
@@ -144,10 +179,10 @@ int main() {
             lot.park(type, plate);
         }
         else if (command == "LEAVE") {
-            string plate, day;
+            string plate, day, method;
             int hours;
-            cin >> plate >> hours >> day;
-            lot.leave(plate, hours, day);
+            cin >> plate >> hours >> day >> method;
+            lot.leave(plate, hours, day, *payments[method]);
         }
         else if (command == "STATUS") {
             lot.status();
