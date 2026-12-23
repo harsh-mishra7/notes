@@ -195,18 +195,21 @@ void giveRefund(Refundable& r, int amount) {
     r.refund(amount);
 }
 
+unique_ptr<PaymentMethod> createPayment(string method) {
+    if (method == "CASH") return make_unique<CashPayment>();
+    if (method == "UPI") return make_unique<UPIPayment>();
+    if (method == "CARD") return make_unique<CardPayment>();
+    if (method == "WALLET") return make_unique<WalletPayment>();
+    if (method == "GIFTCARD") return make_unique<GiftCardPayment>();
+
+    return nullptr;   // unknown name
+}
+
 int main() {
     int bikeSpots, carSpots, truckSpots, busSpots, n;
     cin >> bikeSpots >> carSpots >> truckSpots >> busSpots >> n;
 
     ParkingLot lot(bikeSpots, carSpots, truckSpots, busSpots);
-
-    map<string, unique_ptr<PaymentMethod>> payments;
-    payments["CASH"] = make_unique<CashPayment>();
-    payments["UPI"] = make_unique<UPIPayment>();
-    payments["CARD"] = make_unique<CardPayment>();
-    payments["WALLET"] = make_unique<WalletPayment>();
-    payments["GIFTCARD"] = make_unique<GiftCardPayment>();
 
 
     for (int i = 0; i < n; i++) {
@@ -222,7 +225,15 @@ int main() {
             string plate, day, method;
             int hours;
             cin >> plate >> hours >> day >> method;
-            lot.leave(plate, hours, day, *payments[method]);
+
+            auto payment = createPayment(method);
+
+            if (payment == nullptr) {
+                cout << "ERROR UNKNOWN_PAYMENT " << method << endl;
+                continue;
+            }
+
+            lot.leave(plate, hours, day, *payment);
         }
         else if (command == "STATUS") {
             lot.status();
