@@ -1,4 +1,5 @@
 #include <iostream>
+#include <map>
 #include <set>
 #include <string>
 
@@ -24,93 +25,59 @@ public:
 
 class ParkingLot {
 
-    ParkingArea Bike;
-    ParkingArea Car;
-    ParkingArea Truck;
-
-
+    map<string, ParkingArea> areas;   // type name -> its area
 
 public:
     ParkingLot(int bikeSpots, int carSpots, int truckSpots) {
-       
-        Bike.freeSpots = bikeSpots;
-        Car.freeSpots = carSpots;
-        Truck.freeSpots =  truckSpots;
+        areas["BIKE"].freeSpots = bikeSpots;
+        areas["CAR"].freeSpots = carSpots;
+        areas["TRUCK"].freeSpots = truckSpots;
 
-
-        Bike.rate = 10;
-        Car.rate = 20;
-        Truck.rate = 40;
-
+        areas["BIKE"].rate = 10;
+        areas["CAR"].rate = 20;
+        areas["TRUCK"].rate = 40;
     }
 
     void park(string type, string plate) {
-        if (Bike.parked.count(plate) || Car.parked.count(plate) || Truck.parked.count(plate)) {
-            cout << "ERROR ALREADY_PARKED " << plate << endl;
-            return;
+        for (auto& [name, area] : areas) {
+            if (area.parked.count(plate)) {
+                cout << "ERROR ALREADY_PARKED " << plate << endl;
+                return;
+            }
         }
 
-        if (type == "CAR") {
-            if (Car.freeSpots > 0) {
-                Car.park(plate);
-                cout << "PARKED " << plate << endl;
-            }
-            else {
-                cout << "FULL " << type << endl;
-            }
+        ParkingArea& area = areas[type];
+
+        if (area.freeSpots > 0) {
+            area.park(plate);
+            cout << "PARKED " << plate << endl;
         }
-        else if (type == "BIKE") {
-            if (Bike.freeSpots > 0) {
-                Bike.park(plate);
-                cout << "PARKED " << plate << endl;
-            }
-            else {
-                cout << "FULL " << type << endl;
-            }
-        }
-        else if (type == "TRUCK"){
-            if (Truck.freeSpots > 0) {
-                Truck.park(plate);
-                cout << "PARKED " << plate << endl;
-            }
-            else {
-                cout << "FULL " << type << endl;
-            }
+        else {
+            cout << "FULL " << type << endl;
         }
     }
 
     void leave(string plate, int hours) {
-        if (!Car.parked.count(plate) && !Bike.parked.count(plate) && !Truck.parked.count(plate)) {
-            cout << "ERROR NOT_PARKED " << plate << endl;
-            return;
+        for (auto& [name, area] : areas) {
+            if (area.parked.count(plate)) {
+                if (hours < 1) {
+                    cout << "ERROR INVALID_HOURS " << plate << endl;
+                    return;
+                }
+
+                area.leave(plate);
+                cout << "PAID " << plate << " " << hours * area.rate << endl;
+                return;
+            }
         }
 
-        if (hours < 1) {
-            cout << "ERROR INVALID_HOURS " << plate << endl;
-            return;
-        }
-
-        if (Bike.parked.count(plate)) {
-            Bike.leave(plate);
-            cout << "PAID " << plate << " " << hours * Bike.rate << endl;
-            return;
-        }
-
-        if (Car.parked.count(plate)) {
-            Car.leave(plate);
-            cout << "PAID " << plate << " " << hours * Car.rate << endl;
-            return;
-        }
-
-        if (Truck.parked.count(plate)) {
-            Truck.leave(plate);
-            cout << "PAID " << plate << " " << hours * Truck.rate << endl;
-            return;
-        }
+        cout << "ERROR NOT_PARKED " << plate << endl;
     }
 
     void status() {
-        cout << "FREE BIKE " << Bike.freeSpots << " CAR " << Car.freeSpots << " TRUCK " << Truck.freeSpots << endl;
+        cout << "FREE BIKE " << areas["BIKE"].freeSpots
+             << " CAR " << areas["CAR"].freeSpots
+             << " TRUCK " << areas["TRUCK"].freeSpots << endl;
     }
 };
 
