@@ -1,4 +1,4 @@
-# gRPC
+# gRPC and tRPC
 
 ## Table of Contents
 1. [What is gRPC?](#what-is-grpc)
@@ -12,7 +12,8 @@
 9. [gRPC in the Browser](#grpc-in-the-browser)
 10. [gRPC vs REST vs GraphQL](#grpc-vs-rest-vs-graphql)
 11. [When to Use gRPC](#when-to-use-grpc)
-12. [Quick Reference](#quick-reference)
+12. [tRPC](#trpc)
+13. [Quick Reference](#quick-reference)
 
 ---
 
@@ -511,6 +512,174 @@ Google, Netflix, Uber, Square, and Dropbox use gRPC between services. Kubernetes
 
 ---
 
+## tRPC
+
+### What is tRPC?
+
+tRPC stands for **TypeScript Remote Procedure Call**. It is a library for building **end-to-end type-safe APIs** when both the client and the server are written in TypeScript.
+
+The main idea: **the client imports the server's types, so calling the API is a typed function call with no schema file and no code generation.**
+
+> Despite the name, tRPC is **not related to gRPC**. It does not use Protocol Buffers or need HTTP/2. They only share the RPC idea: call a remote function as if it were local.
+
+**Characteristics:**
+- **TypeScript only**: client and server must both be TypeScript
+- **No schema file**: the router code is the contract
+- **No code generation**: types are inferred by the TypeScript compiler
+- **Plain HTTP + JSON**: works over HTTP/1.1, in any browser
+- **Runtime validation**: inputs are checked with a validator, usually Zod
+- **Small**: a thin layer, often used with Next.js and React Query
+
+### Core Concepts
+
+| Term | Meaning |
+|------|---------|
+| **Procedure** | One API function: a `query`, `mutation`, or `subscription` |
+| **Router** | A group of procedures; routers can be nested |
+| **Input validator** | Schema (Zod) that checks the input at runtime and gives it a type |
+| **Context** | Per-request data shared by all procedures (logged-in user, DB) |
+| **Middleware** | Code that runs before a procedure (auth, logging) |
+| **Link** | Client-side piece that controls how requests are sent (batching, etc.) |
+
+| Procedure type | Purpose | HTTP method |
+|----------------|---------|-------------|
+| `query` | Read data | `GET` |
+| `mutation` | Change data | `POST` |
+| `subscription` | Real-time stream | SSE or WebSocket |
+
+### Server Example
+
+```typescript
+import { initTRPC, TRPCError } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  getUser: t.procedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input }) => {
+      const user = await db.users.findById(input.id);
+      if (!user) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+      }
+      return user;
+    }),
+
+  createUser: t.procedure
+    .input(z.object({ name: z.string(), email: z.string().email() }))
+    .mutation(async ({ input }) => {
+      return db.users.create(input);
+    }),
+});
+
+// Only the TYPE is exported to the client, not the code
+export type AppRouter = typeof appRouter;
+```
+
+### Client Example
+
+```typescript
+import { createTRPCClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "../server/router";
+
+const trpc = createTRPCClient<AppRouter>({
+  links: [httpBatchLink({ url: "http://localhost:3000/trpc" })],
+});
+
+const user = await trpc.getUser.query({ id: "123" });
+//    ^ fully typed: the editor knows user.name, user.email
+
+await trpc.createUser.mutate({ name: "Harsh", email: "harsh@example.com" });
+```
+
+**What you get:**
+- Autocomplete for every procedure name, input, and output
+- If the server renames a field, the client fails to **compile**, not at runtime
+- `import type` is removed at build time, so no server code reaches the browser
+
+### What It Looks Like on the Wire
+
+tRPC is ordinary HTTP with JSON. The procedure name is the path.
+
+```http
+GET /trpc/getUser?input={"id":"123"} HTTP/1.1
+```
+
+```json
+{
+  "result": {
+    "data": { "id": "123", "name": "Harsh", "email": "harsh@example.com" }
+  }
+}
+```
+
+(The `input` value is URL-encoded in a real request.)
+
+**Key points:**
+- **Batching**: `httpBatchLink` combines several calls made at the same time into one HTTP request
+- **Errors**: tRPC has its own error codes (`BAD_REQUEST`, `UNAUTHORIZED`, `NOT_FOUND`, `INTERNAL_SERVER_ERROR`, ...) and maps them to matching HTTP status codes
+- **Not REST**: URLs are procedure names, not resources, so the API is awkward for outside consumers
+
+### Middleware and Protected Procedures
+
+```typescript
+const isAuthed = t.middleware(({ ctx, next }) => {
+  if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
+  return next({ ctx: { user: ctx.user } });
+});
+
+const protectedProcedure = t.procedure.use(isAuthed);
+```
+
+### gRPC vs tRPC
+
+| Aspect | gRPC | tRPC |
+|--------|------|------|
+| **Full name** | gRPC Remote Procedure Call | TypeScript Remote Procedure Call |
+| **Languages** | Many (Go, Java, Python, C++, ...) | TypeScript only |
+| **Contract** | `.proto` file | The server's TypeScript types |
+| **Code generation** | Required (`protoc`) | None |
+| **Data format** | Protobuf (binary) | JSON (text) |
+| **Transport** | HTTP/2 only | HTTP/1.1 or HTTP/2 |
+| **Browser support** | Needs gRPC-Web and a proxy | Works directly |
+| **Streaming** | Four modes, including bidirectional | Subscriptions (server to client) |
+| **Type safety** | At compile time, from generated code | At compile time, from inferred types |
+| **Runtime validation** | By protobuf decoding | By Zod (or another validator) |
+| **Performance** | Highest | Same as a JSON REST API |
+| **Coupling** | Loose: share a `.proto` file | Tight: client needs the server's types |
+| **Typical use** | Service-to-service, polyglot backends | Full-stack TypeScript app, frontend to its own backend |
+
+### Advantages of tRPC
+
+- End-to-end type safety with almost no setup
+- No schema to write and no build step to generate code
+- Very fast development: change the server, the client updates at once
+- Works in every browser with plain HTTP
+- Good integration with React Query and Next.js
+
+### Disadvantages of tRPC
+
+- TypeScript on both sides only; a Go, Java, or Swift client gets no benefit
+- Client and server are tightly coupled, so it works best in a monorepo
+- Not suited to public APIs for third parties
+- No binary format, so no performance gain over REST
+- Large routers can slow down the TypeScript compiler and editor
+
+### When to Use tRPC
+
+**Choose tRPC when:**
+- One team owns both frontend and backend, both in TypeScript
+- The code lives in a monorepo or a full-stack framework (Next.js, T3 stack)
+- The API is internal to the app, not public
+
+**Avoid tRPC when:**
+- Clients are written in other languages (native mobile, other backends)
+- You are building a public API
+- Frontend and backend are owned by separate teams with separate release cycles
+
+---
+
 ## Quick Reference
 
 ### REST to gRPC mapping
@@ -552,6 +721,9 @@ Google, Netflix, Uber, Square, and Dropbox use gRPC between services. Kubernetes
 5. **Why is load balancing harder with gRPC?** Connections are long-lived, so a TCP load balancer sends all calls on one connection to the same backend. Use an L7 proxy or client-side balancing.
 6. **What is the difference between a timeout and a deadline?** A timeout is a duration for one hop. A deadline is an absolute point in time that is passed down the whole call chain.
 7. **What are the four types of gRPC calls?** Unary, server streaming, client streaming, and bidirectional streaming.
+8. **Is tRPC a version of gRPC?** No. tRPC is a TypeScript library that sends JSON over normal HTTP and shares types between client and server. gRPC is a multi-language framework using protobuf over HTTP/2.
+9. **How does tRPC give type safety without code generation?** The client imports the router's TypeScript type (`import type`), and the compiler infers every input and output from it.
+10. **When would you pick tRPC over gRPC?** For a full-stack TypeScript app where the browser calls its own backend. Pick gRPC for calls between backend services, especially in different languages.
 
 ---
 
@@ -563,3 +735,4 @@ Google, Netflix, Uber, Square, and Dropbox use gRPC between services. Kubernetes
 - It has its own **status codes**, plus **metadata**, **deadlines**, and **interceptors**.
 - It is the usual choice for **internal microservice communication**. REST and GraphQL remain better for browsers and public APIs.
 - A common design uses REST or GraphQL at the edge and gRPC between services.
+- **tRPC** is a separate, TypeScript-only library: JSON over plain HTTP, no schema file, no code generation, with types shared directly between client and server. It fits full-stack TypeScript apps, not polyglot or public APIs.
