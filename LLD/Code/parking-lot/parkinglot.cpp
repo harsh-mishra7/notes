@@ -138,11 +138,103 @@ public:
 };
 
 
+// State: what PAY and EXIT do depends on the state the ticket is in
+class Ticket;
+
+class TicketState {
+public:
+    virtual ~TicketState() = default;
+    // true = allowed, false = refused (the state prints the error)
+    virtual bool pay(Ticket& ticket, int hours) = 0;
+    virtual bool exit(Ticket& ticket) = 0;
+};
+
+class UnpaidState : public TicketState {
+public:
+    bool pay(Ticket& ticket, int hours) override;
+    bool exit(Ticket& ticket) override;
+};
+
+class PaidState : public TicketState {
+public:
+    bool pay(Ticket& ticket, int hours) override;
+    bool exit(Ticket& ticket) override;
+};
+
+class ClosedState : public TicketState {
+public:
+    bool pay(Ticket& ticket, int hours) override;
+    bool exit(Ticket& ticket) override;
+};
+
+class Ticket {
+public:
+    string plate;
+    string type;
+
+    UnpaidState unpaid;
+    PaidState paid;
+    ClosedState closed;
+
+    Ticket(string plate, string type) : plate(plate), type(type) {}
+
+    // no copying: current would point into the other ticket
+    Ticket(const Ticket&) = delete;
+    Ticket& operator=(const Ticket&) = delete;
+
+    void setState(TicketState& state) { current = &state; }
+
+    bool pay(int hours) { return current->pay(*this, hours); }
+    bool exit() { return current->exit(*this); }
+
+private:
+    TicketState* current = &unpaid;   // every ticket starts unpaid
+};
+
+// Unpaid: can pay, cannot exit
+bool UnpaidState::pay(Ticket& ticket, int hours) {
+    if (hours < 1) {
+        cout << "ERROR INVALID_HOURS " << ticket.plate << endl;
+        return false;
+    }
+    ticket.setState(ticket.paid);
+    return true;
+}
+
+bool UnpaidState::exit(Ticket& ticket) {
+    cout << "ERROR NOT_PAID " << ticket.plate << endl;
+    return false;
+}
+
+// Paid: cannot pay again, can exit
+bool PaidState::pay(Ticket& ticket, int) {
+    cout << "ERROR ALREADY_PAID " << ticket.plate << endl;
+    return false;
+}
+
+bool PaidState::exit(Ticket& ticket) {
+    ticket.setState(ticket.closed);
+    return true;
+}
+
+// Closed: the vehicle has gone, nothing is allowed
+bool ClosedState::pay(Ticket& ticket, int) {
+    cout << "ERROR NOT_PARKED " << ticket.plate << endl;
+    return false;
+}
+
+bool ClosedState::exit(Ticket& ticket) {
+    cout << "ERROR NOT_PARKED " << ticket.plate << endl;
+    return false;
+}
+
+
 class ParkingLot {
 
     map<string, ParkingArea> areas;   // type name -> its area
     map<string, unique_ptr<PricingStrategy>> pricing;   // day -> its pricing rule
     vector<SpotObserver*> observers;   // who to tell (not owned)
+    map<string, unique_ptr<Ticket>> tickets;   // plate -> its latest ticket
 
     void notifyAll(string type, int freeSpots) {
         for (SpotObserver* observer : observers) {
@@ -184,6 +276,7 @@ public:
 
         if (area.freeSpots > 0) {
             area.park(plate);
+            tickets[plate] = make_unique<Ticket>(plate, type);
             cout << "PARKED " << plate << endl;
             notifyAll(type, area.freeSpots);
         }
@@ -192,24 +285,41 @@ public:
         }
     }
 
-    void leave(string plate, int hours, string day, PaymentMethod& payment) {
-        for (auto& [name, area] : areas) {
-            if (area.parked.count(plate)) {
-                if (hours < 1) {
-                    cout << "ERROR INVALID_HOURS " << plate << endl;
-                    return;
-                }
-
-                area.leave(plate);
-                int fee = pricing[day]->fee(hours, area.rate);
-                payment.pay(fee);
-                cout << "PAID " << plate << " " << fee << endl;
-                notifyAll(name, area.freeSpots);
-                return;
-            }
+    bool pay(string plate, int hours, string day, PaymentMethod& payment) {
+        if (!tickets.count(plate)) {
+            cout << "ERROR NOT_PARKED " << plate << endl;
+            return false;
         }
 
-        cout << "ERROR NOT_PARKED " << plate << endl;
+        Ticket& ticket = *tickets[plate];
+        if (!ticket.pay(hours)) return false;   // the state refused
+
+        int fee = pricing[day]->fee(hours, areas[ticket.type].rate);
+        payment.pay(fee);
+        cout << "PAID " << plate << " " << fee << endl;
+        return true;
+    }
+
+    bool exit(string plate) {
+        if (!tickets.count(plate)) {
+            cout << "ERROR NOT_PARKED " << plate << endl;
+            return false;
+        }
+
+        Ticket& ticket = *tickets[plate];
+        if (!ticket.exit()) return false;   // the state refused
+
+        ParkingArea& area = areas[ticket.type];
+        area.leave(plate);
+        notifyAll(ticket.type, area.freeSpots);
+        return true;
+    }
+
+    // LEAVE = pay and exit in one step
+    void leave(string plate, int hours, string day, PaymentMethod& payment) {
+        if (pay(plate, hours, day, payment)) {
+            exit(plate);
+        }
     }
 
     void status() {
@@ -252,7 +362,7 @@ int main() {
             cin >> type >> plate;
             lot.park(type, plate);
         }
-        else if (command == "LEAVE") {
+        else if (command == "LEAVE" || command == "PAY") {
             string plate, day, method;
             int hours;
             cin >> plate >> hours >> day >> method;
@@ -264,7 +374,16 @@ int main() {
                 continue;
             }
 
-            lot.leave(plate, hours, day, *payment);
+            if (command == "PAY") lot.pay(plate, hours, day, *payment);
+            else lot.leave(plate, hours, day, *payment);
+        }
+        else if (command == "EXIT") {
+            string plate;
+            cin >> plate;
+
+            if (lot.exit(plate)) {
+                cout << "EXITED " << plate << endl;
+            }
         }
         else if (command == "STATUS") {
             lot.status();
